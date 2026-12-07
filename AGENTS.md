@@ -104,7 +104,7 @@ never reproduce.
 | `test-engine.js` | yes | Engine regression suite, 82 assertions with the committed goldens. `node test-engine.js` |
 | `goldens.example.json` | yes | Synthetic golden cases for the dock path, so a fresh clone runs gate 8. |
 | `goldens.local.json` | **no — gitignored** | Real paid invoices for gate 8. Catch records and bill amounts; never commit. |
-| `test-dom.js` | yes | UI smoke test, 33 assertions. `node test-dom.js` (needs `jsdom`) |
+| `test-dom.js` | yes | UI smoke test, 39 assertions. `node test-dom.js` (needs `jsdom`) |
 | `sw.js` | yes | Service worker — offline caching. **Bump the cache name on every app change.** |
 | `manifest.webmanifest` | yes | PWA manifest (name, icons, standalone display). |
 | `icon-180.png` / `icon-512.png` | yes | iOS home-screen icon + maskable app icon. |
@@ -171,7 +171,7 @@ Rules an agent must preserve:
 1. `node test-engine.js` — **all green.** 82 assertions against the committed goldens; a local
    `goldens.local.json` changes the count, so judge it by green, not by the number. Any change to
    the cost math needs a new assertion here.
-2. `node test-dom.js` — **33/33 green.**
+2. `node test-dom.js` — **39/39 green.**
 3. Open the hosted URL in **real Safari** (not an in-app browser): species tiles render, a fish can be
    logged, and the day total updates.
 4. Log a test day → fully close the app → reopen: the fish are still there, offline.

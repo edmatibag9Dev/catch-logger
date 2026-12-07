@@ -160,6 +160,7 @@ details.extras[open]>summary .chev{transform:rotate(90deg);}
 .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--navy);}
 .btn:disabled{opacity:.45;}
 .note{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.5;}
+.note.top{margin:-2px 2px 10px;}
 .hide{display:none !important;}
 .warn{background:#FFF4E5;border:1px solid #F2D9A8;color:#8A5A12;border-radius:10px;padding:9px 11px;
   font-size:12.5px;margin-top:10px;}
@@ -207,6 +208,7 @@ details.extras[open]>summary .chev{transform:rotate(90deg);}
 
   <div class="card">
     <h2 class="section-title">Today's catch</h2>
+    <div class="note top">Per-fish prices are <b>Fisherman's</b>. The trip estimate below is whichever processor is cheaper.</div>
     <div id="daylog"></div>
   </div>
 
@@ -316,7 +318,7 @@ details.extras[open]>summary .chev{transform:rotate(90deg);}
 <!-- ============ STICKY TOTALS ============ -->
 <div class="stick hide" id="stick">
   <div class="l" id="stick-l">—</div>
-  <div class="r" id="stick-r"><b id="stick-trip">—</b>trip estimate</div>
+  <div class="r" id="stick-r"><b id="stick-trip">—</b>trip estimate · <span id="stick-who">—</span></div>
   <button class="go" id="stick-go">Summary ›</button>
 </div>
 
@@ -330,7 +332,10 @@ details.extras[open]>summary .chev{transform:rotate(90deg);}
 <script>
 "use strict";
 /* ===================== STATE ===================== */
+var APP_VERSION='2.1.1';   /* shown in the header so the build on the phone is identifiable */
 var KEY='catchlogger.v2', OLDKEY='catchlogger.v1';
+document.getElementById('appsub').textContent=
+  'Offline \u00b7 saves to this phone \u00b7 v'+APP_VERSION;
 
 function blankDay(){ return {date:'',pay:'cash',fish:[],collars:'',gillgut:'',boxes:''}; }
 function blankActual(){ return {sp:{},cnt:{},collars:'',gillgut:'',boxes:'',pay:'cash'}; }
@@ -585,6 +590,12 @@ function renderStick(){
   document.getElementById('stick-l').innerHTML=
     'Day '+(state.cur+1)+' · <b>'+st.n+'</b> fish · <b>'+lbs(st.lb)+'</b> lb';
   document.getElementById('stick-trip').textContent=money(Math.min(qf.est,qs.est));
+  /* The number above is the CHEAPER processor, but the per-fish prices in the
+     log are always Fisherman's — so the lines do not sum to this total when
+     Five Star wins. Name the processor rather than leave that unexplained. */
+  var who=cheaper(qf.est,qs.est);
+  document.getElementById('stick-who').textContent=
+    (who==="Fisherman's"||who==='Five Star')?who:'either';
   document.getElementById('stick').classList.toggle('hide',
     document.getElementById('view-log').classList.contains('hide'));
 }

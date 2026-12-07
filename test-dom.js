@@ -17,9 +17,13 @@ setTimeout(()=>{
   const fire=(el,ev)=>el.dispatchEvent(new w.Event(ev,{bubbles:true}));
   console.log('\nDOM SMOKE TEST');
   t('no script errors on load',errors.length===0,errors[0]);
+  t('header shows a version',/\bv\d+\.\d+\.\d+$/.test(d.getElementById('appsub').textContent.trim()),
+    d.getElementById('appsub').textContent);
   t('10 species tiles (9 + Other)',d.querySelectorAll('#tiles .tile').length===10,d.querySelectorAll('#tiles .tile').length);
   t('9 day-log sections, all collapsed',d.querySelectorAll('#daylog .spsec.empty').length===9);
   t('sticky bar visible on At-sea',!d.getElementById('stick').classList.contains('hide'));
+  t('catch list says per-fish prices are Fisherman\'s',
+    /Per-fish prices are/.test(d.querySelector('.note.top').textContent));
 
   d.querySelectorAll('#tiles .tile')[0].click();
   t('fish sheet opens',!d.getElementById('scrim').classList.contains('hide'));
@@ -31,6 +35,11 @@ setTimeout(()=>{
   t('1 fish row rendered',d.querySelectorAll('#daylog .fishrow').length===1);
   t('day est = $48.75 (25 × 1.95)',d.getElementById('d-est').textContent==='$48.75',d.getElementById('d-est').textContent);
   t('sticky shows 1 fish',/>1<\/b> fish/.test(d.getElementById('stick-l').innerHTML));
+  // fp 25x1.95 = $48.75 beats fs 25x1.97 = $49.25
+  t("sticky total names Fisherman's when it wins",
+    d.getElementById('stick-who').textContent==="Fisherman's",d.getElementById('stick-who').textContent);
+  t('  \u2026 and the total is that processor\'s',d.getElementById('stick-trip').textContent==='$48.75',
+    d.getElementById('stick-trip').textContent);
 
   d.querySelectorAll('#daylog .fishrow')[0].click();
   const smi=d.querySelector('#f-vaslot [data-va="sm"]');
@@ -47,6 +56,10 @@ setTimeout(()=>{
   t("  … and Fisherman's shows $72.00",/\$72\.00/.test(d.getElementById('d-fp').textContent),d.getElementById('d-fp').textContent);
   t('  … cheaper label says Five Star',d.getElementById('d-cheap').textContent==='Five Star',d.getElementById('d-cheap').textContent);
   t('VA badge on the row',d.querySelectorAll('#daylog .badge.b-va').length===1);
+  t('  \u2026 sticky label flips to Five Star',d.getElementById('stick-who').textContent==='Five Star',
+    d.getElementById('stick-who').textContent);
+  t('  \u2026 and the sticky total follows it ($60.95)',d.getElementById('stick-trip').textContent==='$60.95',
+    d.getElementById('stick-trip').textContent);
 
   d.querySelectorAll('#tiles .tile')[2].click();
   const l2=d.getElementById('f-lb'); l2.value='10'; fire(l2,'input');

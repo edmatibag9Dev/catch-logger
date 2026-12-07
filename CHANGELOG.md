@@ -5,6 +5,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), newest first; da
 Gitignored data files (exported trip CSV/JSON, `.env`, `CONFIG.local.md`) are never committed.
 
 
+## [2.1.1] — 2026-12-07
+
+### Changed — the headline total now says whose price it is
+
+The sticky footer shows the **cheaper** of the two processors, but the per-fish
+prices in the catch list are always Fisherman's. When Five Star wins, the lines
+do not sum to the headline and nothing on screen explained why — a day's fish
+could add up to one number while the bar below showed a smaller one.
+
+No arithmetic changed. Both numbers were always right; only one of them was
+labelled.
+
+- The footer caption now names the processor being quoted: `trip estimate · Five Star`.
+  On a tie it reads `either`.
+- The catch list carries a one-line note that per-fish prices are Fisherman's.
+
+### Added
+
+- **A version in the header** (`Offline · saves to this phone · v2.1.1`), from a
+  single `APP_VERSION` constant. There was no way to tell which build was on the
+  phone — which is how a cost fix got tested against the wrong tab and the result
+  misread as a failure.
+- 6 DOM assertions (33 → 39), including that the footer label flips to Five Star
+  at the same moment the total does.
+
+Service worker cache bumped `catch-logger-v3` → `catch-logger-v4`.
+
+
 ## [2.1.0] — 2026-12-07
 
 ### Fixed — the dock path pooled under-12 pounds and tested the pool
