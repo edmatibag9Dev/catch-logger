@@ -44,6 +44,23 @@ tier = (species.u12 && fish.lb < 12) ? small : big
 
 **Corollary:** any fish carrying value-added is by definition ≥ 15 lb, therefore ≥ 12 lb, therefore its fillet remainder **always** bills at the big rate. **Tier only ever matters for fish with no value-added.**
 
+#### Estimate side vs dock side — the tier is decided twice, differently
+
+The rule above governs the **estimate**, where each row is one real fish and the weight was eyeballed at the rail. Tier is *derived* from that weight.
+
+At the **dock** the input is not fish, it is the invoice: bulk pounds per species, split into what the processor billed big and what it billed small. Those under-12 pounds are **stated, not derived** — the processor already made the per-fish call at the scale, and the app has no way to re-derive it, because `u = 23.0 lb` could be two 11.5s or one 11.0 and one 12.0 that the counter rounded.
+
+```
+estimate: tier = (species.u12 && fish.lb < 12) ? small : big      # derived
+dock:     tier = (species.u12 && block is the under-12 block)      # stated
+```
+
+So `dockFish()` flags its under-12 block `u12pool:true` and `isUnder12()` honours the flag. **The species gate still binds either way** — a flag cannot make a Wahoo under-12 eligible.
+
+**Never re-test the pooled block against the 12 lb threshold.** It is under-12 pounds by construction; pooling two 11.5 lb yellowtail into one 23 lb block and asking `23 < 12` reprices them at the big rate. That is the same pooled-pounds-against-a-per-fish-threshold error §3.3 removes from the value-added path. It shipped in `index.html` and went unnoticed until a paid invoice was reconciled against the app, which it under-reported.
+
+**Acceptance:** every case in the goldens file reproduces to the cent — see `test-engine.js` “Golden invoices”. Real paid invoices live in `goldens.local.json`, which is gitignored; `goldens.example.json` holds synthetic cases of the same shape so a fresh clone still runs the gate.
+
 ### 3.2 Species table
 
 | key | Species | Under-12 eligible | Smoke | Jerky | Can |

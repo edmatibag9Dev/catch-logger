@@ -24,3 +24,6 @@ CONFIG.local.md
 .venv/
 __pycache__/
 node_modules/
+
+# Real paid invoices for the golden-invoice tests (catch records + bill amounts)
+goldens.local.json

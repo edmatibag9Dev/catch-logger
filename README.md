@@ -41,7 +41,7 @@ Built for Ed. Runs entirely on the phone; nothing is uploaded.
 |---|---|
 | `index.html` | The app — UI, tabs, and local‑storage persistence. |
 | `engine.js` | **The cost engine. Single source of truth. Do not duplicate this math.** |
-| `test-engine.js` | Engine regression suite — 61 assertions. `node test-engine.js` |
+| `test-engine.js` | Engine regression suite — 82 assertions with the committed goldens. `node test-engine.js` |
 | `test-dom.js` | UI smoke test — 33 assertions. `node test-dom.js` (needs `jsdom`) |
 | `sw.js` | Service worker — offline caching of the app shell. |
 | `manifest.webmanifest` | PWA manifest (name, icons, standalone display). |

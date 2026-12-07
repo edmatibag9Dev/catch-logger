@@ -5,6 +5,64 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), newest first; da
 Gitignored data files (exported trip CSV/JSON, `.env`, `CONFIG.local.md`) are never committed.
 
 
+## [2.1.0] — 2026-12-07
+
+### Fixed — the dock path pooled under-12 pounds and tested the pool
+
+Reconciling a paid invoice against the app showed the two disagreeing. Part of
+that gap was a real bug.
+
+`actualDays()` turned the dock's bulk figures into synthetic fish — one 12 lb+
+block and one under-12 block per species — and then priced the under-12 block
+through the ordinary per-fish tier test. Two 11.5 lb yellowtail pool to 23 lb,
+`23 < 12` is false, so they silently repriced at $1.95 instead of $2.80.
+
+Those pounds are under-12 pounds **by construction**: they were typed off the
+invoice's small-fish lines, where the processor already made the call fish by
+fish at the scale. The block must not be re-tested. `dockFish()` now flags it
+`u12pool:true` and `isUnder12()` honours the flag. The species gate still binds
+— the flag cannot make a Wahoo under-12 eligible — and nothing on the estimate
+side sets it, so logged fish are unaffected.
+
+This is the **same error** as the v1 value-added bug that prompted the v2
+rewrite: pooled pounds tested against a per-fish threshold. It survived because
+it sat in `index.html`, outside `engine.js` and outside the tests, and because
+every earlier invoice happened to have under-12 blocks that were themselves
+under 12 lb. The earlier trip on file could not have caught it.
+
+### Changed
+
+- **`dockFish()` moved into `engine.js`** from `index.html`. Code that picks a
+  rate is cost math and belongs under test, wherever it used to sit.
+- `dockFish()` clamps under-12 pounds to the species total, so a typo in the
+  under-12 field can no longer invent pounds.
+
+### Added
+
+- **Golden-invoice tests.** Paid Fisherman's invoices now reproduce to the cent
+  as acceptance tests. They are catch records and bill amounts, so the real ones
+  live in `goldens.local.json` (gitignored); `goldens.example.json` holds
+  synthetic cases of the same shape so a fresh clone still runs the gate.
+- 16 new engine assertions (61 → 77), covering pooled under-12 blocks, the
+  species gate against the flag, value-added riding only the 12 lb+ block, and
+  the clamp.
+- `SPEC-catch-log.md` §3.1 now states the estimate-side and dock-side tier
+  rules separately. They were always different; only one was written down.
+- `goldens.example.json` — the committed, synthetic golden cases, and
+  `goldens.local.json` in `.gitignore` for the real ones.
+
+### Note — one invoice line is still unexplained
+
+One invoice billed a fish **over 12 lb at the under-12 rate**. The app
+reproduces it, because the dock path takes the invoice's under-12 pounds as
+stated. Whether the processor mis-keyed it or
+“Fish Under 12 lbs” is a selectable *option* rather than a weight tier is an
+open question for the counter — the invoice's own column header is **Option**.
+If it is an option, the estimate side's model of the tier needs revisiting too.
+
+Service worker cache bumped `catch-logger-v2` → `catch-logger-v3`.
+
+
 ## [2026-10-10] — LICENSE names the GitHub handle
 
 ### Changed

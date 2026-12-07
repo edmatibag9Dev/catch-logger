@@ -623,19 +623,16 @@ document.getElementById('d-pay').addEventListener('change',function(){ curDay().
 /* Actuals come off the invoice in bulk, by species — the processor doesn't
    itemize by fish. Value-added there is whatever they actually did.          */
 function actualDays(){
-  var a=state.actual, fish=[];
-  allSpecies().forEach(function(s){
-    var lb=num((a.sp[s.k]||{}).c), u=num((a.sp[s.k]||{}).u);
-    if(lb<=0) return;
-    var v=a.sp[s.k]||{};
-    var vsm=s.sm?num(v.sm):0, vjk=s.jk?num(v.jk):0, vcn=s.cn?num(v.cn):0;
-    /* Represent the actual bulk as two synthetic fish so the per-fish engine
-       can price it: one 12lb+ block carrying all value-added, one under-12 block. */
-    var big=Math.max(0,lb-u);
-    if(big>0) fish.push({id:'a-'+s.k+'-b',sp:s.k,lb:big,va:{sm:vsm,jk:vjk,cn:vcn}});
-    if(u>0)   fish.push({id:'a-'+s.k+'-u',sp:s.k,lb:u,va:{}});
-  });
-  return [{fish:fish,collars:a.collars,gillgut:a.gillgut,boxes:a.boxes,pay:a.pay}];
+  var a=state.actual;
+  /* The bulk -> synthetic-fish shaping lives in engine.js (dockFish), not here.
+     It decides which rate the dock pounds get, which makes it cost math, and
+     cost math belongs in the engine under test. It used to live in this
+     function, untested, and it was wrong: it pooled each species' under-12
+     pounds into one block and then tested THAT BLOCK against the 12 lb
+     threshold, so two 11.5 lb yellowtail (23 lb pooled) repriced at the big
+     rate. Found by reconciling a paid invoice against the app. */
+  return [{fish:dockFish(a.sp,state.custom),collars:a.collars,
+           gillgut:a.gillgut,boxes:a.boxes,pay:a.pay}];
 }
 function renderActual(){
   var a=state.actual, box=document.getElementById('a-sprows'); box.innerHTML='';

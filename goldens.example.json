@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "Golden cases for the dock path: a set of bulk dock figures and the total the",
+    "engine must produce from them, to the cent. test-engine.js reads goldens.local.json",
+    "if it exists and falls back to this file.",
+    "",
+    "These cases are SYNTHETIC. Real paid invoices are catch records and bills, so they",
+    "live in goldens.local.json, which is gitignored and never committed. Copy this file",
+    "to goldens.local.json and replace 'cases' with your own invoices.",
+    "",
+    "sp      — per species: c = total scaled lb, u = the portion billed under-12,",
+    "          sm/jk/cn = pounds smoked/jerkied/canned.",
+    "custom  — extra species rows the cases need, same shape as SPECIES in engine.js.",
+    "processing — Fisherman's processing total. paid — same plus any card fee."
+  ],
+  "custom": [],
+  "cases": [
+    {
+      "name": "pooled under-12 block heavier than one fish",
+      "why": "24 lb of under-12 pounds is still under-12 pounds. Testing the block against the 12 lb threshold reprices it big and loses $20.40 here. This is the case the dock path got wrong.",
+      "sp": { "yt": { "c": 60, "u": 24 }, "yft": { "c": 80, "u": 0 } },
+      "collars": 2,
+      "pay": "cash",
+      "processing": 303.40,
+      "paid": 303.40
+    },
+    {
+      "name": "value-added rides the 12 lb+ block only",
+      "why": "Smoked pounds must come off the big block, never the under-12 block.",
+      "sp": { "yt": { "c": 50, "u": 0, "sm": 20 }, "rock": { "c": 9, "u": 9 } },
+      "collars": 0,
+      "pay": "card",
+      "processing": 153.70,
+      "paid": 158.31
+    },
+    {
+      "name": "every pound under 12",
+      "why": "A species with no big block at all.",
+      "sp": { "rock": { "c": 18, "u": 18 } },
+      "collars": 0,
+      "pay": "cash",
+      "processing": 50.40,
+      "paid": 50.40
+    },
+    {
+      "name": "nothing under 12",
+      "why": "An ineligible species and a big block, plus the card fee.",
+      "sp": { "wahoo": { "c": 40, "u": 0 }, "yft": { "c": 100, "u": 0 } },
+      "collars": 1,
+      "pay": "card",
+      "processing": 278.00,
+      "paid": 286.34
+    }
+  ]
+}

@@ -108,8 +108,29 @@ function vaErrors(f, sp){
   return errs;
 }
 
-/* True when this fish prices at Fisherman's under-12 rate. */
-function isUnder12(f, sp){ return !!(sp && sp.u12 && num(f.lb) < U12); }
+/* True when this fish prices at Fisherman's under-12 rate.
+
+   Two ways in, and they are not the same question:
+
+     LOGGED FISH — one real fish, weight eyeballed at the rail. Tier is
+     DERIVED from that weight: species eligible AND the fish under 12 lb.
+
+     DOCK BULK   — `f.u12pool` is set only by actualDays(), on the synthetic
+     block it builds from the under-12 pounds typed off the invoice. Those
+     pounds are under-12 pounds BY CONSTRUCTION: the processor already made
+     the call, fish by fish, at the scale. The block must therefore NOT be
+     re-tested against the 12 lb threshold — two 11.5 lb yellowtail pool to
+     23 lb, which fails `23 < 12` and silently reprices at the big rate.
+
+   That pooled-pounds-against-a-per-fish-threshold error is the same one the
+   v2 rewrite removed from the value-added path (see the header). It survived
+   here until a dock reconciliation exposed it. Nothing in the per-fish log
+   sets `u12pool`, so the estimate side is untouched. */
+function isUnder12(f, sp){
+  if (!sp || !sp.u12) return false;
+  if (f && f.u12pool) return true;
+  return num(f.lb) < U12;
+}
 
 /* ---- Cost of ONE fish -----------------------------------------------------
    Any fish carrying value-added is >= 15 lb, hence >= 12 lb, so its fillet
@@ -129,6 +150,34 @@ function setProc(day, R, custom){
   var p = 0, fish = (day && day.fish) || [];
   for (var i = 0; i < fish.length; i++) p += fishCost(fish[i], R, custom);
   return p + num(day.collars) * R.collar + num(day.gillgut) * R.gillgut;
+}
+
+/* ---- Dock bulk -> synthetic fish -----------------------------------------
+   The processor bills in bulk by species; it does not itemize by fish. To
+   price that with a per-fish engine, each species becomes at most two
+   synthetic fish: one 12 lb+ block carrying all the value-added, and one
+   under-12 block flagged `u12pool` (see isUnder12 for why the flag exists).
+
+   This shaping lives HERE, not in the UI, because it is the step that decides
+   which rate the dock pounds get — the same class of decision as fishCost. It
+   was untested while it sat in index.html, and it was wrong for two years of
+   invoices. `actual` is state.actual.sp: { speciesKey: {c, u, sm, jk, cn} },
+   where c = total scaled lb and u = the portion the invoice billed small. */
+function dockFish(actual, custom){
+  var out = [], keys = Object.keys(actual || {});
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], v = actual[k] || {}, sp = spec(k, custom);
+    if (!sp) continue;
+    var lb = num(v.c), u = Math.min(num(v.u), lb);
+    if (lb <= 0) continue;
+    var big = Math.max(0, lb - u);
+    if (big > 0) out.push({ id:'a-' + k + '-b', sp:k, lb:big,
+      va:{ sm: sp.sm ? num(v.sm) : 0,
+           jk: sp.jk ? num(v.jk) : 0,
+           cn: sp.cn ? num(v.cn) : 0 } });
+    if (u > 0) out.push({ id:'a-' + k + '-u', sp:k, lb:u, va:{}, u12pool:true });
+  }
+  return out;
 }
 
 /* ---- Shipping (Fisherman's only) ---- unchanged from v1 */
@@ -193,6 +242,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = { VAMIN:VAMIN, U12:U12, DEFAULT_RATES:DEFAULT_RATES, SPECIES:SPECIES,
     VA_TYPES:VA_TYPES, num:num, spec:spec, hasVA:hasVA, vaEligible:vaEligible,
     vaApplied:vaApplied, vaErrors:vaErrors, isUnder12:isUnder12, fishCost:fishCost,
-    setProc:setProc, setShip:setShip, quote:quote, dayStats:dayStats,
+    dockFish:dockFish, setProc:setProc, setShip:setShip, quote:quote, dayStats:dayStats,
     speciesStats:speciesStats, money:money, lbs:lbs, cheaper:cheaper };
 }

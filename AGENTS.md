@@ -33,6 +33,14 @@ never that any of them was **right**. They weren't:
    canning — in the JavaScript *and* in the spreadsheet formulas (`L18=SUM(F18)`). The rates sheet
    label even read *"Value-added minimum (smoke/jerky)"*.
 
+3. **The dock path pooled under-12 pounds and tested the pool.** Fixed 2026-12-07, and it is the
+   same error as (1) wearing a different hat. `actualDays()` built one synthetic fish per species
+   from the invoice's under-12 pounds, then asked whether *that block* weighed under 12 lb. Two
+   11.5 lb yellowtail pool to 23 lb, 23 ≥ 12, so they repriced at the big rate. It survived the v2
+   rewrite because it lived in `index.html`, outside `engine.js` and outside the tests — and
+   because every earlier invoice happened to have under-12 blocks that were themselves under 12 lb.
+   **Lesson: any code that picks a rate is cost math, wherever it happens to sit.**
+
 **Therefore: "parity with the spreadsheet / the planner webpage" is NOT a correctness criterion and
 must never again be written down as one.** Those two artifacts still carry the bugs as of 2026-07-12.
 They disagree with this app, and **this app is the correct one.** If asked to make them agree, fix
@@ -91,9 +99,11 @@ never reproduce.
 | `CHANGELOG.md` | yes | Version history. |
 | `SPEC-catch-log.md` | yes | Design spec for the per-fish model and the corrected cost rules. |
 | `.gitignore` | yes | Excludes macOS junk, exported trip data (`*.csv`, `catch_trip*.json`), editor temp files, secrets/local config (`.env*`, `CONFIG.local.md`), and `node_modules/` so real trips stay off the public repo. |
-| `engine.js` | yes | **The cost engine — SINGLE SOURCE OF TRUTH.** Do not duplicate this math. |
+| `engine.js` | yes | **The cost engine — SINGLE SOURCE OF TRUTH.** Do not duplicate this math. Includes `dockFish()`, the dock-bulk → synthetic-fish shaping; it decides which rate the dock pounds get, so it is cost math and lives here, not in the UI. |
 | `index.html` | yes | The app — UI, tabs, and local-storage persistence. Loads `engine.js`. |
-| `test-engine.js` | yes | Engine regression suite, 61 assertions. `node test-engine.js` |
+| `test-engine.js` | yes | Engine regression suite, 82 assertions with the committed goldens. `node test-engine.js` |
+| `goldens.example.json` | yes | Synthetic golden cases for the dock path, so a fresh clone runs gate 8. |
+| `goldens.local.json` | **no — gitignored** | Real paid invoices for gate 8. Catch records and bill amounts; never commit. |
 | `test-dom.js` | yes | UI smoke test, 33 assertions. `node test-dom.js` (needs `jsdom`) |
 | `sw.js` | yes | Service worker — offline caching. **Bump the cache name on every app change.** |
 | `manifest.webmanifest` | yes | PWA manifest (name, icons, standalone display). |
@@ -158,7 +168,9 @@ Rules an agent must preserve:
 
 ## Verification gates (run before declaring a change done)
 
-1. `node test-engine.js` — **61/61 green.** Any change to the cost math needs a new assertion here.
+1. `node test-engine.js` — **all green.** 82 assertions against the committed goldens; a local
+   `goldens.local.json` changes the count, so judge it by green, not by the number. Any change to
+   the cost math needs a new assertion here.
 2. `node test-dom.js` — **33/33 green.**
 3. Open the hosted URL in **real Safari** (not an in-app browser): species tiles render, a fish can be
    logged, and the day total updates.
@@ -167,8 +179,13 @@ Rules an agent must preserve:
    zeroed.
 6. CSV export and JSON backup round-trip cleanly.
 7. `sw.js` cache name bumped if any cached asset changed.
-8. Commit follows `CONTRIBUTING.md`; README + CHANGELOG updated on any `feat` / `fix`.
-9. `python3 ~/.claude/skills/repo-standard/scripts/repo-check.py .` — no FAIL lines. Add `--public`:
+8. Every case in the goldens file reproduces to the cent — `test-engine.js` "Golden invoices".
+   If one drifts, the Dock tab is quoting a bill that is not the bill. Real paid invoices are catch
+   records and bill amounts, so they live in `goldens.local.json`, which is **gitignored — never
+   commit it**; `goldens.example.json` holds synthetic cases of the same shape so a fresh clone
+   still runs this gate. Add each new paid invoice to the local file.
+9. Commit follows `CONTRIBUTING.md`; README + CHANGELOG updated on any `feat` / `fix`.
+10. `python3 ~/.claude/skills/repo-standard/scripts/repo-check.py .` — no FAIL lines. Add `--public`:
    this is a public repo, so the strict privacy scrub applies.
 
 **Gate 3 from the old version — "matches the Trip Planner + Numbers calculator penny-for-penny" — has

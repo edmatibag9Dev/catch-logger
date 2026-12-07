@@ -119,6 +119,86 @@ ok('borderline (10–14 lb) = 1', s.borderline === 1, 'got ' + s.borderline);
 var ss = E.speciesStats([day], 'yt');
 ok('YT: 3 fish / 44.5 lb', ss.n === 3 && Math.abs(ss.lb - 44.5) < 1e-9);
 
+/* ---- Dock bulk — under-12 pounds must not be re-tested as a pool --------
+   The dock tab takes bulk figures off an invoice: per species, the total
+   scaled pounds and the portion the processor billed at the under-12 rate.
+   Those under-12 pounds are under-12 BY CONSTRUCTION — the processor already
+   made the call, fish by fish, at the scale. dockFish() pools them into one
+   synthetic block, so the block's own weight means nothing: two 11.5 lb fish
+   pool to 23 lb, and asking `23 < 12` reprices both at the big rate.
+
+   Same pooled-pounds-against-a-per-fish-threshold error the v2 rewrite
+   removed from the value-added path. It survived in the dock path because
+   the shaping lived in index.html — outside the engine, outside these
+   tests — until a reconciliation turned it up. */
+head('Dock bulk — pooled under-12 pounds');
+
+var CUSTOM = [{k:'ono',n:'Ono',u12:false},{k:'wf',n:'Whitefish',u12:true}];
+function dockProc(sp, custom, collars, R){
+  return E.setProc({fish:E.dockFish(sp,custom||[]),collars:collars||0,gillgut:0,boxes:0},
+                   R||FP, custom||[]);
+}
+
+eq('23 lb of under-12 YT (two 11.5s) → small rate, not big',
+   dockProc({yt:{c:23,u:23}}), 23 * 2.80);
+eq('  … the old pooled test would have given',
+   dockProc({yt:{c:23,u:23}}) - 23 * (2.80 - 1.95), 23 * 1.95);
+eq('120 lb YT, 30 of it under-12 → split correctly',
+   dockProc({yt:{c:120,u:30}}), 90 * 1.95 + 30 * 2.80);
+eq('a single under-12 block still works',
+   dockProc({yft:{c:9,u:9}}), 9 * 2.80);
+eq('100 lb of under-12 pounds is still under-12 pounds',
+   dockProc({yt:{c:100,u:100}}), 100 * 2.80);
+
+ok('u12pool cannot promote an ineligible species (Wahoo)',
+   !E.isUnder12({sp:'wahoo',lb:5,u12pool:true}, E.spec('wahoo')));
+eq('  … 40 lb Wahoo typed as under-12 still bills big',
+   dockProc({wahoo:{c:40,u:40}}), 40 * 1.95);
+ok('u12pool cannot promote an ineligible custom species',
+   !E.isUnder12({sp:'ono',lb:25,u12pool:true}, E.spec('ono', CUSTOM)));
+
+ok('a LOGGED fish never carries u12pool, so the weight rule still binds',
+   !E.isUnder12(fish('yt', 23), E.spec('yt')));
+eq('  … 23 lb logged yellowtail is still a big-rate fish',
+   E.fishCost(fish('yt', 23), FP), 23 * 1.95);
+
+eq('under-12 pounds are clamped to the species total',
+   dockProc({yt:{c:10,u:999}}), 10 * 2.80);
+eq('value-added still rides on the 12 lb+ block only',
+   dockProc({yft:{c:50,u:10,sm:15}}), 10 * 2.80 + 15 * 3.50 + 25 * 1.95);
+eq('Five Star is flat — the flag changes nothing there',
+   dockProc({yt:{c:23,u:23}}, [], 0, FS), 23 * 1.97);
+
+/* ---- Golden invoices — the engine must reproduce a real bill -----------
+   Cases are read from goldens.local.json if it is present, otherwise from
+   goldens.example.json. A paid invoice is a catch record and a bill amount,
+   so the real ones live in the .local file, which is gitignored and never
+   committed; the committed file holds synthetic cases of the same shape, so
+   a fresh clone still runs this gate.
+
+   If one of these drifts, the dock tab is quoting a bill that is not the
+   bill. Add every new paid invoice as a case. */
+head('Golden invoices');
+
+var fs = require('fs'), path = require('path');
+var GFILE = ['goldens.local.json', 'goldens.example.json']
+  .map(function(f){ return path.join(__dirname, f); })
+  .filter(function(f){ return fs.existsSync(f); })[0];
+if (!GFILE) { fail++; console.log('  ✗ no goldens file found'); }
+else {
+  var G = JSON.parse(fs.readFileSync(GFILE, 'utf8'));
+  var GC = G.custom || [];
+  console.log('  (' + path.basename(GFILE) + ' — ' + G.cases.length +
+              ' case' + (G.cases.length === 1 ? '' : 's') + ')');
+  G.cases.forEach(function(c){
+    var day = { fish:E.dockFish(c.sp, GC), collars:c.collars || 0,
+                gillgut:0, boxes:0, pay:c.pay || 'cash' };
+    eq(c.name + ' — processing', E.setProc(day, FP, GC), c.processing);
+    if (c.paid != null)
+      eq('  … total paid', E.quote([day], FP, c.pay || 'cash', GC).est, c.paid);
+  });
+}
+
 /* ---- Guards -------------------------------------------------------------- */
 head('Guards');
 eq('negative weight → 0', E.fishCost(fish('yt', -5), FP), 0);

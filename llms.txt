@@ -16,7 +16,7 @@
 ## App
 - [engine.js](engine.js): the cost engine — **SINGLE SOURCE OF TRUTH. Never copy this math.**
 - [index.html](index.html): the app — UI, tabs, and local-storage persistence. Loads engine.js.
-- [test-engine.js](test-engine.js): engine regression suite, 61 assertions.
+- [test-engine.js](test-engine.js): engine regression suite, 82 assertions with the committed goldens.
 - [test-dom.js](test-dom.js): UI smoke test, 33 assertions.
 - [sw.js](sw.js): service worker — offline caching (bump the cache name on every app change).
 - [manifest.webmanifest](manifest.webmanifest): PWA manifest — name, icons, standalone display.
